@@ -1,0 +1,1580 @@
+%% MUC Project Proposal - Group 23
+%% Based on the ACM acmart template (acmtog.tex = ACM Large 2-column format,
+%% the one linked on Canvas), renamed to main.tex as the template's
+%% license notice requires.
+%%
+%% Sections follow the Canvas rubric (50 pts):
+%%   Title + Abstract + ACM format ........ 2.5
+%%   Aims & Objectives .................... 7.5
+%%   Background ........................... 7.5
+%%   Outcomes & Deliverables .............. 10
+%%   Challenges / Alignment to Class ...... 10
+%%   Project Plan & Timeline (Gantt) ...... 10
+%%   References (11-14 scholarly) ......... 2.5
+
+\documentclass[acmtog,nonacm]{acmart}
+
+\usepackage{pgfgantt}  % Gantt chart (required by rubric)
+\usetikzlibrary{patterns}
+
+% Draft marking: \draft{short text} or \begin{draftblock} ... \end{draftblock}
+% To hide all red marking before submission, change {red} to {black} in the \draftcolor line.
+\usepackage{xcolor}
+\newcommand{\draftcolor}{\color{red}}
+\newcommand{\draft}[1]{{\draftcolor #1}}
+\newenvironment{draftblock}{\draftcolor}{}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\begin{document}
+
+\title{Smartphone Sensing with phyphox: Replicating Barometric Floor
+  Detection on Modern Smartphones}
+
+\author{Mehdi Bencheqroun}
+\authornote{Both authors contributed equally to this work.}
+\email{bencheqroun@gatech.edu}
+\affiliation{%
+  \institution{Georgia Institute of Technology}
+  \city{Atlanta}
+  \state{Georgia}
+  \country{USA}
+}
+
+\author{Nho Bao Dinh}
+\authornotemark[1]
+\email{ndinh41@gatech.edu}
+\affiliation{%
+  \institution{Georgia Institute of Technology}
+  \city{Atlanta}
+  \state{Georgia}
+  \country{USA}
+}
+
+\renewcommand{\shortauthors}{Bencheqroun and Dinh}
+
+\begin{abstract}
+  Muralidharan et al. showed that barometer sensor in smartphones can a) differentiate three methods for changing floors of stairs, escalators, and elevators by measuring the rate of pressure change., b) detect floor changes and how many floors have changed with almost 100\% accuracy, and c) NOT be used to detect floor information from absolute pressure readings. Phone-to-phone offsets, sensor drifts (reading measurements varied not because the actual pressure has changed), and building features prevented the team from accurately finding the floor the user is on. This project replicates the studies on the Georgia Tech campus using the phyphox app to measure pressure readings, with an additional feature of identifying different buildings based on its absolute pressure readings. The team conducted \draft{@mehdi $<$number of samples$>$} for stairs/escalators,stairs detection, and used \draft{[methodology]}. \draft{[success]} The team also identifies buildings based on pressure changes after recording 18 actual readings across 6 buildings, which challenges the limitation of Muralidharan et al that absolute pressure changes cannot be used. A web application has been developed where users can input their phyphox readings and get an analysis of what buildings they've been to and whether they took the stairs, escalators, and elevators in the buildings. \draft{[limitation]} and hope to give a baseline for furth 
+  \draft{[ending]]}
+  
+  
+
+\end{abstract}
+
+\keywords{ubiquitous computing, mobile sensing, smartphone sensors,
+  phyphox, barometer, floor detection, indoor localization,
+  replication study}
+
+\maketitle
+
+%% ==========================================================
+\section{Introduction}
+Many smartphones now include a barometer, and since atmospheric
+pressure falls as height increases, a change in pressure can indicate
+a change of floor without any installed
+infrastructure~\cite{muralidharan2014barometric}. Knowing a user's
+floor matters for indoor navigation, for emergency services locating
+people in tall buildings~\cite{falcon2018floor}, and for health apps
+that count the flights of stairs someone climbs. Because the barometer
+works in the background on phones people already carry, it fits the
+core idea of ubiquitous computing: sensing context without effort from
+the user or installed equipment.
+
+Muralidharan et al.~\cite{muralidharan2014barometric} carried out an
+early, extensive study of this idea in seven buildings in Singapore.
+Using pressure differences rather than absolute values, they detected
+floor changes with 99.54\% accuracy and identified whether stairs, an
+elevator, or an escalator had been used with 100\% accuracy. However,
+they brought up that absolute pressure is unreliable, because readings
+differ between phones and drift over time, air-conditioning changes
+the indoor pressure, floors differ in height, and users may enter a
+building on different floors. Later systems have been trying to
+address these limitations in different ways. Ye et
+al.~\cite{ye2014bloc} built a crowdsourced map of the pressure on each
+floor, but it needs many users to contribute readings. Xia et
+al.~\cite{xia2015multiple} installed reference barometers on every
+floor, which is costly to deploy in every building. Falcon and
+Schulzrinne~\cite{falcon2018floor} measured pressure relative to the
+building entrance, but this needs the entrance floor to be known,
+which is not always the case in buildings with entrances on several
+floors.
+
+\textbf{Overall goal.} To determine whether the barometer findings of
+Muralidharan et al.~\cite{muralidharan2014barometric} still hold on
+current phones recorded with phyphox on the Georgia Tech campus, and
+whether absolute pressure, which they considered unreliable, can
+identify the building a user is in.
+
+\begin{enumerate}
+\item[\textbf{O1}] \textbf{Floor change detection:} detect floor
+changes and differentiate stairs, elevators, and escalators from
+phyphox recordings (\draft{\textbf{[@Mehdi: number of trips]}}) and compare
+the accuracy with the accuracy reported by Muralidharan et
+al.~\cite{muralidharan2014barometric} (99.54\% for floor change
+detection and 100\% for mode of travel).
+
+\item[\textbf{O2}] \textbf{Building identification:} detect buildings
+based on their absolute pressure readings across \textbf{six}
+different buildings at Georgia Tech.
+\end{enumerate}
+
+\begin{draftblock}
+\textbf{Expected outcomes.} Each objective leads to one outcome: (1) a
+side-by-side comparison of our floor change and mode-of-travel
+accuracy with the original study, showing which findings still hold on
+current phones (O1); and (2) the accuracy of building identification
+across six buildings, testing the original conclusion that absolute
+pressure is unreliable (O2).
+
+The rest of this paper reviews related work, describes our
+methodology, presents our results, and discusses the challenges and
+limitations of our approach.
+\end{draftblock}
+
+%% ==========================================================
+\section{Background}\label{sec:aims}
+% \section{Background}\label{sec:background}
+
+
+\subsection{Smartphone Sensing and phyphox}
+RWTH Aachen University developed phyphox, a smartphone application
+that can record the phone's sensors, such as acceleration, the
+gyroscope, location, the magnetometer, and pressure from the
+barometer, and that includes many acoustics, camera, and mechanics
+experiments~\cite{staacks2018phyphox}, showing that an ordinary
+smartphone can be used as a measurement instrument. Staacks et
+al.~\cite{staacks2022collaborative} added a network interface to
+phyphox that lets users around the world submit their readings, and on
+21 December 2019, the winter solstice, they used the positions of the
+Sun submitted by phyphox users several times throughout the day to
+trace the Sun's path across the sky and determine Earth's axial tilt,
+showing that phyphox can combine readings from many phones at large
+scale. Dorsel et al.~\cite{dorsel2022pitot} used the phone's barometer
+to measure wind and vehicle speed from the small pressure difference
+created by moving air, showing that phone barometers can detect very
+small pressure changes. Stisen et al.~\cite{stisen2015smart} used 36
+smartphones and smartwatches from 13 models to compare their sensors,
+showing that differences in sensor precision, bias, gain, and sampling
+rate reduce activity recognition accuracy, because a model trained on
+one device receives differently scaled and differently timed signals
+from another.
+
+\subsection{The Replicated Study}\label{sec:replicated}
+Muralidharan et al.~\cite{muralidharan2014barometric} recorded with a
+Samsung Galaxy S3 and a Galaxy Nexus, using an Android app they wrote.
+Data were collected in seven buildings in Singapore.
+
+\emph{Device characteristics.} With four phones, two Galaxy S3 and two
+Galaxy Nexus, left side by side for 12 hours, the two Galaxy Nexus
+phones differed by 1.2~hPa (about 10~m), and a phone at rest could
+report a height change of 1.4~m within 15 minutes. The pressure
+trends, however, were similar across devices, so the authors worked
+with pressure differences.
+
+\emph{Pressure differences.} The pressure difference between
+consecutive floors ranged from 0.28 to 0.89~hPa and varied by at most
+0.2~hPa (about 1.6~m) across days, so floors at least 1.6~m apart
+could be distinguished.
+
+\emph{Results.} From 220 samples, a floor change was detected with
+99.54\% accuracy using the pressure difference alone. With 100 trips
+per mode, a decision tree identified stairs, elevators, and escalators
+with 100\% accuracy using the rate of pressure change and the trip
+duration. The number of floors travelled was found with close to 100\%
+accuracy for one floor, but accuracy dropped for two and three floors
+because elevator trips of different lengths can take similar times;
+allowing an error of one floor gave 100\%. While the phone was used
+for a game or a call, the barometer remained close to 100\% accurate,
+whereas the accelerometer dropped significantly.
+
+\emph{Conclusions.} The authors concluded that the barometer cannot
+reliably identify the floor a user is on: offsets between phones rule
+out simple reference values, air-conditioning systems change the
+indoor pressure, floors differ in height (e.g., tall lobbies), and
+large buildings may have entrances on several floors. They advised the
+community to be aware of these limitations.
+
+\subsection{Floor Detection}
+Ye et al.~\cite{ye2014bloc} built B-Loc, which combines barometer
+readings collected automatically from many users' phones
+(crowdsourcing) into a barometer fingerprint map, a table holding the
+pressure value of each floor, and identified the user's floor with
+over 98\% accuracy in a 10-floor building, showing that floors can be
+identified without installed infrastructure or prior knowledge of the
+building. Xia et al.~\cite{xia2015multiple} deployed reference
+barometers on each floor and compared phone readings against
+floor-specific pressure thresholds, reaching over 92\% floor accuracy
+in an office building, an airport terminal, and an underground
+shopping center, showing that the exact floor can be identified when
+reference barometers correct for pressure variations. Falcon and
+Schulzrinne~\cite{falcon2018floor} detected when a phone entered a
+building and measured the change in pressure from the entrance to the
+user's location, predicting the floor level in 63 experiments across
+five tall buildings in New York City, showing that floors can be
+identified without beacons or prior knowledge of the building.
+
+\subsection{Building Identification}
+While Muralidharan et al.~\cite{muralidharan2014barometric} measured
+the pressure difference between floors across seven buildings in
+Singapore, they did not use these measurements to identify buildings,
+which leaves a gap. Pipelidis et al.~\cite{pipelidis2018vertical} used
+barometer readings crowdsourced from many smartphone users to predict
+the number of floors and the altitude of each floor with an average
+error of about 0.5~m in three buildings, showing that each building
+has its own pressure profile that can be learned. Mosenia et
+al.~\cite{mosenia2018pinme} converted phone barometer readings into
+altitude and matched them against the elevation of street
+intersections to track users while walking, using 100 walking
+recordings from an iPhone 6, showing that pressure readings can reveal
+where a pedestrian has been.
+
+%% ==========================================================
+\section{Methodology}\label{sec:aims}
+\begin{draftblock}
+% \section{Methodology}\label{sec:method}
+
+\textbf{Overall goal.} To determine whether the findings of
+Muralidharan et al.~\cite{muralidharan2014barometric}, both their
+accuracy results and their stated limitations, still hold on current
+smartphones recorded with a free, general-purpose app in different
+buildings. Barometer-based floor detection remains a building block
+of recent multi-floor localization
+systems~\cite{ye2014bloc,fetzer2023barometer,marjasz2024vertical,kim2025multifloor},
+so whether its basic properties hold on today's phones matters beyond
+this course.
+
+\textbf{Common protocol.} All recordings are made with phyphox on two
+phones carried together, so that every trip is recorded twice at the
+same time, in at least three Georgia Tech campus buildings. Each trip
+is labelled from a hand-written ground-truth log, and every result is
+reported separately for each phone.
+
+\textbf{Because we record every trip on two phones at the same time,
+we treat such differences as something to measure (objective O3 in
+Section~\ref{sec:aims}) rather than to assume away.}
+
+\begin{enumerate}
+  \item[\textbf{O1}] \textbf{Floor change detection.} We record 220
+  samples, as in the original study: 110 with a floor change (55 up and
+  55 down) and 110 without one, such as walks of similar length along a
+  corridor. The trips with a floor change may be drawn from the
+  one-floor trips recorded for O2. Using only the pressure difference
+  and a decision tree with 10-fold cross-validation, we report detection
+  accuracy for each phone and compare it with the paper's
+  \textbf{99.54\%}. We also measure the pressure difference between
+  consecutive floors in each building and compare it with the paper's
+  range of \textbf{0.28--0.89~hPa} and its minimum of about
+  \textbf{0.2~hPa} (1.6~m) for reliable detection.
+
+  \item[\textbf{O2}] \textbf{Mode of travel and number of floors.} We
+  record \textbf{100 trips per mode} (50 up and 50 down) by stairs and
+  by elevator, and by escalator where a campus building has one. From
+  each trip we compute the pressure change ($\Delta P$), the duration
+  ($\Delta T$), and the rate of change ($\Delta P/\Delta T$), and
+  classify the mode with a decision tree and 10-fold cross-validation,
+  comparing with the paper's \textbf{100\%} accuracy when the rate and
+  the duration are combined. We also estimate the number of floors
+  travelled from trips of one to as many as five floors, aiming for the
+  paper's 11 trips up and 11 down for each number of floors, and compare
+  with its results: close to 100\% for one floor, lower for two and
+  three floors, and \textbf{100\% within $\pm 1$ floor}.
+
+  \item[\textbf{O3}] \textbf{Do the limitations still hold?} We measure
+  (a) the \textbf{offset} between the two phones lying side by side
+  (paper: \textbf{1.2~hPa}, about 10~m, between two phones of the same
+  model); (b) \textbf{stationary drift} (paper: a height change of up to
+  \textbf{1.4~m in 15 minutes}); (c) the \textbf{stability} of
+  pressure differences between floors across three times of day on three
+  days (paper: variation of at most \textbf{0.2~hPa}); and (d) the effect
+  of \textbf{how people use and carry the phone} during a trip, while
+  typing, on a call, or in a pocket or bag, comparing barometer- and
+  accelerometer-based detection (paper: the barometer stayed close to
+  100\% while the accelerometer dropped significantly).
+\end{enumerate}
+
+These objectives are achievable within the course: the measurements
+need only the two phones and access to campus buildings, and a pilot
+in week~6 confirmed the pipeline. Two stair trips between the same
+pair of floors each showed a pressure change of about 0.33~hPa (about
+2.8~m), consistent within about 10~cm, at a vertical speed of about
+0.2~m/s. This is above the paper's 0.2~hPa minimum and within its
+range of floor differences.
+
+\subsection{Data collection}
+Measurements will be recorded on phyphox with \textbf{at least two
+phones}, using the highest sampling rate available for the device.
+Every trip will be recorded on both phones, carried together, at the
+same time, in at least three campus buildings.
+\textbf{Both authors collect data, so every result covers two people
+who walk at different speeds and handle their phones differently.}
+
+\begin{itemize}
+  \item \textbf{Stationary drift test.} Following Muralidharan
+  et al.~\cite{muralidharan2014barometric}, we will place both phones
+  side by side on a table in a closed room in \textbf{one building} and
+  record pressure for several hours. This will show how far apart the
+  raw readings of the two phones are, and how much each reading drifts
+  when the phones are not moving.
+
+  \item \textbf{Pressure difference between floors.} In each building,
+  we will record pressure with the phone at rest on every floor used for
+  testing, and compute the pressure difference between each pair of
+  consecutive floors. Muralidharan
+  et al.~\cite{muralidharan2014barometric} found that pressure
+  differences between floors varied by up to 0.2~hPa (about 1.6~m)
+  across days and times, and therefore required floors to be at least
+  this far apart for floor changes to be detected.
+
+  \item \textbf{Repeated measurements over time.} In at least one
+  building, we will repeat the floor measurements at different times of
+  day and on different days. Muralidharan
+  et al.~\cite{muralidharan2014barometric} took readings on three floors
+  of one building at three different times across three days, and found
+  that ``time of day and day of the week effects can also significantly
+  change the absolute pressure values.'' In a separate measurement
+  across four types of building, they found that the pressure difference
+  between the same pair of floors varied by at most 0.2~hPa across days
+  and times. Following this approach, we will take readings at three
+  times of day over three days, to test whether the pressure difference
+  between floors stays stable while the raw readings change.
+
+  \item \textbf{Equal trips up and down.} For each mode of travel, we
+  will record the same number of trips going up and going down.
+  Muralidharan et al.~\cite{muralidharan2014barometric} collected 50
+  trips in each direction for each mode, and observed that elevators
+  appear to ``travel faster while ascending.'' We will match their
+  sample sizes, recording \textbf{50} trips up and \textbf{50} trips
+  down for each mode (\textbf{100 trips per mode}), each recorded on
+  both phones at the same time.
+
+  \item \textbf{Trips over different numbers of floors.} We will record
+  trips covering one floor and several floors, with equal numbers in
+  each direction, to measure how accuracy changes as the number of
+  floors travelled increases. Muralidharan
+  et al.~\cite{muralidharan2014barometric} recorded trips of one to five
+  floors and found that accuracy ``drops significantly for two and three
+  floor changes,'' since an elevator travelling three floors can take
+  the same time as another travelling two. As in their study, we aim
+  for 11 trips up and 11 down for each number of floors.
+
+  \item \textbf{Recordings without a floor change.} To measure false
+  detections, we will also record walks of similar length along a single
+  floor, such as along a corridor, and label them as having no floor
+  change. Muralidharan et al.~\cite{muralidharan2014barometric} took the
+  same approach, collecting 220 samples of which 110 ``involved the user
+  changing floors and the rest when the user did not,'' and detected
+  floor changes with 99.54\% accuracy. We will match this with
+  \textbf{110} recordings without a floor change and \textbf{110} with
+  one (55 up and 55 down).
+
+  \item \textbf{Start and end of each trip.} Each recording will start
+  with the phone at rest just before stepping onto the stairs or into
+  the elevator, and end with the phone at rest just after stepping off,
+  so that the start and end of each trip can be clearly identified. This
+  follows Muralidharan et al.~\cite{muralidharan2014barometric}, where
+  the sensor values ``were recorded just before stepping onto the
+  transport and stopped just after stepping off the transport.''
+
+  \item \textbf{Escalators.} Where a building has escalators, we may
+  include escalator trips as a third mode of travel. Where none are
+  available, we will compare stairs and elevators only. Muralidharan
+  et al.~\cite{muralidharan2014barometric} reported that the mode used
+  to change floors, whether ``elevator, escalator, or stairs,'' could be
+  identified with nearly 100\% accuracy.
+
+  \item \textbf{Phone in use and carried naturally.} For a subset of
+  trips, we will repeat the recording while the phone is being used,
+  such as during a call or while typing, and record the accelerometer
+  alongside the barometer. We will also record trips with the phone
+  carried in a pocket or bag rather than held in the hand, as people
+  usually carry it. This will test whether the barometer remains
+  reliable when the phone is moved and carried by the user, and how it
+  compares to the accelerometer under the same conditions. Muralidharan
+  et al.~\cite{muralidharan2014barometric} tested the phone while
+  playing a game and during a call, and found that the accuracy of the
+  accelerometer ``dropped significantly'' while the barometer remained
+  close to 100\% accurate.
+\end{itemize}
+
+We will not replicate the power consumption or GPS measurements from
+the original study, as these require specialist equipment or fall
+outside the scope of this project.
+
+\subsection{Processing}
+Data will be analysed in \textbf{Python} using \textbf{Jupyter
+notebooks} (pandas, NumPy, SciPy, scikit-learn, and Matplotlib). We
+will try several techniques to clean the data, such as low-pass and
+moving-average filters. Following Muralidharan
+et al.~\cite{muralidharan2014barometric}, we will also average
+consecutive readings to reduce sensor noise. The raw data will be kept
+for reference.
+\textbf{aligning the recordings of the two phones in time.}
+
+For each measurement, a \textbf{ground-truth log} will be kept by hand,
+noting the start and end times, locations, and events, and aligned
+with the phyphox timestamps. We will look for notable changes in the
+data and link each change to the matching activity in the log.
+
+For each trip, we will compute the same \textbf{three features} used by
+Muralidharan et al.: the pressure change between the start and end
+floors, the rate of pressure change, and the duration of the trip.
+
+\subsection{Analysis and classification}
+Muralidharan et al.~\cite{muralidharan2014barometric} classified trips
+using a decision tree, tested with 10-fold cross-validation. We will
+try several \textbf{machine learning techniques} where applicable,
+including a decision tree for comparison with their results, and use
+the one that gives the highest accuracy. These will be used to detect
+whether a floor change has occurred, distinguish stairs from
+elevators, and estimate the number of floors travelled.
+\end{draftblock}
+
+%% ==========================================================
+\section{Building Identification}\label{sec:building}
+Muralidharan et al.~\cite{muralidharan2014barometric} recorded pressure
+in seven buildings in Singapore, but did not compare the readings
+between buildings, and concluded that absolute pressure is unreliable
+because it differs between phones and changes with the time of day and
+the day of the week. Pipelidis et al.~\cite{pipelidis2018vertical}
+showed that each building has its own pressure profile that can be
+learned. We therefore test whether absolute pressure readings can
+identify the Georgia Tech building a user is in (objective O2).
+
+\subsection{Data Collection}
+We recorded \textbf{42} air pressure readings across \textbf{seven}
+Georgia Tech buildings, \textbf{six} readings in each building, on
+different days and at different times of the day. The buildings were
+\draft{\textbf{[TODO: list the seven buildings]}}. All readings were
+recorded with phyphox on one phone, \draft{\textbf{[TODO: phone
+model]}}. We used one phone because the offset between our two phones
+was constant, 1.38~hPa, and moved by only 0.02~hPa over 5.5 hours, so a
+single calibration would remove it. For each reading,
+\draft{\textbf{[TODO: where in the building the phone was held, e.g.,
+the ground floor near the main entrance; how long each recording
+lasted; and how one pressure value was taken from it, e.g., the
+mean]}}.
+
+The first five readings in each building (35 readings) were used to
+build each classifier, and the last reading in each building (7
+readings) was used to test it. Because the test readings were recorded
+after the training readings, the classifier is tested on days and times
+it has not seen, unlike the 10-fold cross-validation used by
+Muralidharan et al.~\cite{muralidharan2014barometric}, in which training
+and test data have a similar distribution. With seven buildings,
+choosing a building at random is correct \textbf{14.3\%} of the time
+(chance level), and each test reading accounts for 14.3\% of the test
+accuracy.
+
+\subsection{Mock Data}
+Since collecting readings by hand is costly for a team of two, we
+generated mock air pressure readings to increase the sample size
+\draft{\textbf{[TODO: how the mock data were generated, e.g., adding
+random noise to existing readings, and how many mock readings were
+added]}}. This was not successful: the mock readings were derived from
+the existing readings, so they repeated the bias of those readings
+rather than adding new information, and did not improve accuracy
+\draft{\textbf{[TODO: accuracy with and without mock data]}}.
+
+\subsection{Classification Approaches}
+\emph{Absolute pressure.} We first classified each reading using its
+absolute pressure alone \draft{\textbf{[TODO: classifier(s) used, e.g.,
+decision tree or k-nearest neighbours]}}. Accuracy was low, mostly at
+chance level \draft{\textbf{[TODO: x/7 test readings]}}. This is
+consistent with Muralidharan et al.~\cite{muralidharan2014barometric},
+who found that absolute pressure changes with the time of day and the
+day, so the change in weather between two visits to the same building
+can be larger than the difference between two buildings.
+
+\emph{Pressure relative to a weather baseline.} To remove the effect of
+the weather, we subtracted from each reading the average pressure
+recorded at the same time at three Atlanta airports
+\draft{\textbf{[TODO: names of the three airports, where the airport
+data were obtained, and how airport readings were matched in time to
+our readings]}}, and classified the resulting difference
+\draft{\textbf{[TODO: classifier used and its features]}}. This raised
+accuracy from chance level to \textbf{more than 80\%}
+\draft{\textbf{[TODO: exact accuracy, x/7]}}.
+
+\emph{LLM-based classification.} We also gave the readings to a large
+language model \draft{\textbf{[TODO: model name and what it was given,
+e.g., the raw readings and access to run scripts]}} and asked it to
+identify the buildings without further prompting. This was not
+successful: the model did not develop its own approach and ran scripts
+without questioning their results. We then repeated the task, this time
+including in the prompt the insights from our machine learning
+classification, such as subtracting the airport baseline
+\draft{\textbf{[TODO: result, still TBD at the demo]}}.
+
+\subsection{Results}
+Table~\ref{tab:building} summarises the accuracy of each approach on
+the seven test readings.
+
+\begin{table}[t]
+  \caption{Building identification accuracy on the seven test readings
+    (one per building). Chance level is 14.3\%.}
+  \label{tab:building}
+  \small
+  \begin{tabular}{@{}p{0.62\columnwidth}l@{}}
+    \toprule
+    Approach & Accuracy \\
+    \midrule
+    Absolute pressure & \draft{[TODO]} ($\approx$ chance) \\
+    Absolute pressure + mock data & \draft{[TODO]} (no improvement) \\
+    Relative to airport baseline & \draft{[TODO]} ($>$80\%) \\
+    LLM, no prompting & not successful \\
+    LLM, prompted with ML insights & \draft{[TODO]} \\
+    Buildings not in training data & \draft{[TODO]} ($\approx$ chance) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Building identification works only for buildings the classifier was
+trained on. When we tested new readings from buildings that were not in
+the training data \draft{\textbf{[TODO: which buildings, how many
+readings, and how accuracy was measured for them]}}, accuracy was low,
+mostly at chance level. Identifying buildings that have not been
+surveyed in advance is outside the scope of this project, as discussed
+under Limitations.
+
+\draft{\textbf{[TODO: optional figure, e.g., pressure relative to the
+airport baseline for each building, showing how well the seven
+buildings separate.]}}
+
+%% ==========================================================
+\section{Result}\label{sec:aims}
+\begin{draftblock}
+% \section{Outcomes and Deliverables}\label{sec:outcomes}
+The main outcome is a side-by-side comparison of every result above
+with the figure reported by Muralidharan
+et al.~\cite{muralidharan2014barometric}, summarised in
+Table~\ref{tab:targets}, for each of our two phones and against
+hand-logged ground truth. For each comparison we will state whether
+the original finding is reproduced and, where it is not, the most
+likely reason, such as phone model, sampling rate, or building. We
+also expect to show whether newer phones reduce the offset and drift
+that led the original authors to conclude that absolute floor
+localization is hard. All datasets and notebooks will be shared so
+that the comparison can be reproduced (Section~\ref{sec:outcomes}).
+
+\textbf{Rather than only reporting classification accuracy, we also
+ask whether each inference is reliable enough for the applications
+above, for example how many flights of stairs a fitness application
+would miscount.}
+
+\subsection{Expected Outcomes}
+
+
+\begin{table}[t]
+\draftcolor
+  \caption{Figures from Muralidharan et al.~\cite{muralidharan2014barometric}
+    that each objective is compared against.}
+  \label{tab:targets}
+  \small
+  \begin{tabular}{@{}p{0.52\columnwidth}p{0.30\columnwidth}l@{}}
+    \toprule
+    Measure & Original result & Obj. \\
+    \midrule
+    Floor change detection (220 samples) & 99.54\% & O1 \\
+    Pressure difference per floor & 0.28--0.89~hPa & O1 \\
+    Mode of travel, rate + duration (100 trips/mode) & 100\% & O2 \\
+    Number of floors, exact & $\approx$100\% (1 floor), lower for 2--3 & O2 \\
+    Number of floors, within $\pm 1$ & 100\% & O2 \\
+    Offset between two same-model phones & 1.2~hPa ($\approx$10~m) & O3 \\
+    Stationary drift & 1.4~m in 15~min & O3 \\
+    Variation of floor differences over days/times & $\le$0.2~hPa & O3 \\
+    Phone in use (barometer) & close to 100\% & O3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+This section sets out what we commit to delivering by the end of the
+project, what we aim to learn along the way, and how we will judge
+whether the project has succeeded.
+
+\subsection{Learning Goals}
+We want to learn:
+\begin{itemize}
+\item whether the accuracy reported by Muralidharan
+et al.~\cite{muralidharan2014barometric} for floor change detection,
+mode of travel, and number of floors still holds on current phones;
+\item which of the paper's limitations (offset between phones,
+stationary drift, and day-to-day variation) still hold, and by how
+much they have changed;
+\item how much the phone model, the barometer's sampling rate, and the
+way people use and carry their phones matter, by comparing two phones
+recording the same trip under different conditions; and
+\item how to collect reliable ground truth for vertical movement in
+real buildings outside the lab.
+\end{itemize}
+
+\subsection{Expected Outcomes}
+The main outcome is a \textbf{replication} of Muralidharan
+et al.~\cite{muralidharan2014barometric} on the \textbf{Georgia Tech
+campus}, comparing our results with theirs at each step. We expect to
+report results for each of the sub-experiments described in
+Section~\ref{sec:method}.
+
+At the demo, we will present visualisations comparing our results with
+the original study, such as height and vertical speed during stair and
+elevator trips, the pressure differences between floors in each
+building alongside those reported by Muralidharan
+et al.~\cite{muralidharan2014barometric}, and the drift recorded by our
+two phones at rest compared with theirs.
+
+\subsection{Evaluation}
+We will judge the project successful if we (1) \textbf{collect} the
+data for each sub-experiment described in Section~\ref{sec:method}, at
+the sample sizes in Section~\ref{sec:aims}, (2) report quantitative
+results against ground truth, such as floor change detection accuracy
+and the pressure differences between floors, and (3) \textbf{compare}
+each result with Muralidharan et al.~\cite{muralidharan2014barometric},
+explaining where and why our results agree or differ, such as
+differences in phones, buildings, or sample sizes. Results will be
+reported and discussed even where accuracy is low or where we cannot
+reproduce the original findings, since understanding where and why
+smartphone barometers fail is itself a key outcome.
+
+The results are connected rather than independent: the limitation
+measurements (O3) are used to explain the accuracy results (O1 and
+O2), for example by checking whether misclassified trips coincide with
+high drift, a large offset between the phones, or the phone being used
+or carried in a pocket or bag. Together they lead to a single
+conclusion: whether, twelve years later, the phone barometer is still
+``more hype than hope'' for the applications in
+Section~\ref{sec:challenges}, with practical recommendations such as
+the minimum trip length and the most reliable features.
+
+As a \textbf{stretch goal}, we will test whether leaving one phone on a
+known floor as a reference, as Xia et al.~\cite{xia2015multiple} did
+with dedicated barometers, allows the absolute floor to be identified,
+which the original study considered unsolved.
+
+\begin{itemize}
+\item \textbf{Datasets: the raw and cleaned phyphox recordings from both
+phones, with the hand-written ground-truth logs.}
+\item \textbf{Analysis notebooks: Jupyter notebooks that reproduce every
+figure and number in the report from the raw data.}
+\end{itemize}
+\end{draftblock}
+
+%% ==========================================================
+\section{Challenges and Limitations}\label{sec:aims}
+
+\subsection{Challenges}
+\begin{itemize}
+\item \textbf{Data collection is costly and manual:} our team has two
+people, so collecting data by hand takes a lot of time. Staacks et
+al.~\cite{staacks2022collaborative} crowdsourced data from phyphox
+users around the world to measure Earth's axial tilt. To address this,
+we generated mock data \draft{\textbf{[TODO: describe how the mock data were
+generated]}}, although its effect on our evaluation results is unclear.
+
+\item \textbf{Our choices can introduce bias:} we choose the
+buildings, the time of day, and the day to conduct the measurements,
+as well as how to process and evaluate the data. Hence, it is unclear
+whether these factors affect our measurement readings and the overall
+results. Muralidharan et al.~\cite{muralidharan2014barometric} used
+10-fold cross-validation, which means that the training and test data
+have a similar distribution, and this can likely lead to an overfit
+algorithm.
+
+\item \textbf{It is unclear which part of the pipeline matters most:}
+our pipeline has four steps, data collection, data processing,
+evaluation, and results, and it is unclear which one to improve first.
+
+\item \textbf{Limited theoretical basis:} Staacks et
+al.~\cite{staacks2022collaborative} conducted their experiment based
+on a known theoretical basis, Earth's known axial tilt. However, our
+research is based simply on the results reported by Muralidharan et
+al.~\cite{muralidharan2014barometric}. It would be better if our
+research were based on an actual theoretical concept, such as the
+barometric formula, which describes how air pressure changes with
+height.
+
+\item \textbf{Our building classification assumes the user stands in
+the same position each time:} moving within a building, such as to
+another floor, changes the reading. Muralidharan et
+al.~\cite{muralidharan2014barometric} also found that absolute
+pressure changes with the time of day and the day, and that a phone at
+rest could drift by the equivalent of 1.4~m within 15 minutes. To
+address this, readings could be offset by a fixed reference pressure,
+and an algorithm could be developed that accounts for position and
+time.
+
+\item \textbf{Low sampling rate:} the iPhone barometer records about
+once per second. Muralidharan et al.~\cite{muralidharan2014barometric}
+used phones that recorded at 15--25~Hz, so our short elevator trips
+produce only a handful of readings. To address this, \draft{\textbf{[TODO:
+e.g., we used trip-level features such as the total pressure change,
+the duration, and the rate of change]}}.
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{External factors:} real people walking around and doors
+opening and closing affect the air pressure measurement.
+\end{itemize}
+
+\subsection{Limitations}
+\begin{itemize}
+\item \textbf{Data is collected by a team of two people:} a good
+sample of data would be contributed by many different people, as in
+Staacks et al.~\cite{staacks2022collaborative}, who crowdsourced
+readings from phyphox users around the world.
+  \begin{itemize}
+  \begin{draftblock}
+  \item \textbf{Course concept:} this relates to Intro to Evaluation
+  (Week 8): results from only two participants may not generalize to
+  people who walk or carry their phones differently.
+  \end{draftblock}
+  \end{itemize}
+
+\item \textbf{Building identification only works for six buildings on
+the Georgia Tech campus:} our algorithm cannot identify buildings
+outside these six, so its practical use is limited. A good algorithm
+should generalize to all buildings, for example within a geographic
+region or worldwide.
+  \begin{itemize}
+  \begin{draftblock}
+  \item \textbf{Course concept:} this relates to Localization (Weeks
+  11--12) and Applied ML (Week 9): like Wi-Fi fingerprinting, our
+  approach needs a survey of every building in advance, and a model
+  trained on six buildings may overfit to them.
+  \end{draftblock}
+  \end{itemize}
+
+\item \textbf{Only two devices are used for stair, elevator, and
+escalator classification, and only one for building identification:}
+Muralidharan et al.~\cite{muralidharan2014barometric} found that two
+phones of the same model differed by 1.2~hPa. We have not measured how
+using more devices could introduce another layer of complexity.
+  \begin{itemize}
+  \begin{draftblock}
+  \item \textbf{Course concept:} this relates to Sensing and Sensor
+  Data Analysis (Weeks 3--4): sensors differ between devices and need
+  calibration, so a model built on one phone may not transfer to
+  another.
+  \end{draftblock}
+  \end{itemize}
+\end{itemize}
+
+%% ==========================================================
+\section{Conclusion}\label{sec:aims}
+
+
+%% ==========================================================
+
+\section*{Ethics and Privacy Statement}
+All experiments are performed by the authors only, and no personal data
+from third parties is collected. The barometer and accelerometer do not
+record other people, so others sharing stairs or elevators with us are
+not captured in the data. All measurements took place in campus
+buildings we are authorized to access, and we avoided busy times so
+that our trips do not disrupt normal use of the stairs and elevators.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
+
+%%
+%% MUC Project Proposal - Group 23
+%% Based on the ACM acmart template (acmtog.tex = ACM Large 2-column format,
+%% the one linked on Canvas), renamed to main.tex as the template's
+%% license notice requires.
+%%
+%% Sections follow the Canvas rubric (50 pts):
+%%   Title + Abstract + ACM format ........ 2.5
+%%   Aims & Objectives .................... 7.5
+%%   Background ........................... 7.5
+%%   Outcomes & Deliverables .............. 10
+%%   Challenges / Alignment to Class ...... 10
+%%   Project Plan & Timeline (Gantt) ...... 10
+%%   References (11-14 scholarly) ......... 2.5
+
+\documentclass[acmtog,nonacm]{acmart}
+
+\usepackage{pgfgantt}  % Gantt chart (required by rubric)
+\usetikzlibrary{patterns}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\begin{document}
+
+\title{Smartphone Sensing with phyphox: Replicating Barometric Floor
+  Detection on Modern Smartphones}
+
+\author{Mehdi Bencheqroun}
+\authornote{Both authors contributed equally to this work.}
+\email{bencheqroun@gatech.edu}
+\affiliation{%
+  \institution{Georgia Institute of Technology}
+  \city{Atlanta}
+  \state{Georgia}
+  \country{USA}
+}
+
+\author{Nho Bao Dinh}
+\authornotemark[1]
+\email{ndinh41@gatech.edu}
+\affiliation{%
+  \institution{Georgia Institute of Technology}
+  \city{Atlanta}
+  \state{Georgia}
+  \country{USA}
+}
+
+\renewcommand{\shortauthors}{Bencheqroun and Dinh}
+
+\begin{abstract}
+  In 2014, Muralidharan et al.\ showed that a smartphone's barometer
+  could detect floor changes and tell stairs, elevators, and escalators
+  apart with close to 100\% accuracy, but concluded that phone-to-phone
+  offsets, sensor drift, and building effects make the barometer
+  unreliable for finding the floor a user is on. This project replicates
+  that study twelve years later on the Georgia Tech campus, using the
+  free phyphox app on two current phones that record every trip at the
+  same time. Following the original protocol and sample sizes, we
+  repeat floor change detection (220 recordings, half without a floor
+  change), classification of stairs, elevator, and, where available,
+  escalator trips (100 trips per mode), and estimation of the number of
+  floors travelled. We then test whether the paper's limitations still
+  hold by measuring the offset between the two phones, stationary drift,
+  the day-to-day variation of pressure differences between floors, and
+  the effect of how people use and carry their phones during a trip.
+  Success is measured by comparing each of our results, computed
+  against hand-logged ground truth, with the corresponding figure
+  reported in the original paper. This proposal sets out our
+  objectives, related work, methodology, deliverables, challenges, and
+  week-by-week plan; the project will deliver a final report, the raw
+  and cleaned datasets from both phones, the analysis notebooks, and
+  demo visualisations.
+\end{abstract}
+
+\keywords{ubiquitous computing, mobile sensing, smartphone sensors,
+  phyphox, barometer, floor detection, indoor localization,
+  replication study}
+
+\maketitle
+
+%% ==========================================================
+\section{Introduction}
+Knowing where a person is inside a building is a basic piece of
+context for ubiquitous computing, but satellite positioning cannot
+tell which floor a user is on~\cite{ashraf2025floor}, and most indoor
+localization systems still estimate only a 2D position on a single
+floor~\cite{mostafa2025survey}. Many smartphones now include a
+barometer, and since atmospheric pressure falls as height increases,
+a change in pressure can indicate a change of floor without any
+installed infrastructure~\cite{muralidharan2014barometric}.
+
+Muralidharan et al.~\cite{muralidharan2014barometric} carried out an
+early, extensive study of this idea, recording three devices in seven
+buildings in Singapore. Using pressure differences rather than absolute
+values, they detected floor changes with 99.54\% accuracy and
+identified whether stairs, an elevator, or an escalator had been used
+with 100\% accuracy. They nevertheless concluded that the barometer
+could not reliably tell which floor a user is on, because absolute
+readings differ between phones and drift over time, buildings are
+pressurized and have non-uniform floor heights, and users may enter a
+building on different floors.
+
+The study used phones from 2012 and custom Android logging software.
+Twelve years later, phone barometers, sampling behaviour, and
+operating systems have all changed, and a free app,
+phyphox~\cite{staacks2018phyphox}, can record a phone's pressure
+sensor on both iOS and Android. We therefore replicate the study
+closely: we match its sample sizes, record every trip on two phones at
+the same time, and focus on whether its limitations still hold. The
+rest of this proposal sets out our aims (Section~\ref{sec:aims}),
+related work (Section~\ref{sec:background}), methodology
+(Section~\ref{sec:method}), deliverables (Section~\ref{sec:outcomes}),
+challenges (Section~\ref{sec:challenges}), and plan
+(Section~\ref{sec:plan}).
+
+%% ==========================================================
+\section{Aims and Objectives}\label{sec:aims}
+
+\textbf{Overall goal.} To determine whether the findings of
+Muralidharan et al.~\cite{muralidharan2014barometric}, both their
+accuracy results and their stated limitations, still hold on current
+smartphones recorded with a free, general-purpose app in different
+buildings. Barometer-based floor detection remains a building block
+of recent multi-floor localization
+systems~\cite{ye2014bloc,fetzer2023barometer,marjasz2024vertical,kim2025multifloor},
+so whether its basic properties hold on today's phones matters beyond
+this course.
+
+\textbf{Common protocol.} All recordings are made with phyphox on two
+phones carried together, so that every trip is recorded twice at the
+same time, in at least three Georgia Tech campus buildings. Each trip
+is labelled from a hand-written ground-truth log, and every result is
+reported separately for each phone.
+
+\begin{enumerate}
+  \item[\textbf{O1}] \textbf{Floor change detection.} We record 220
+  samples, as in the original study: 110 with a floor change (55 up and
+  55 down) and 110 without one, such as walks of similar length along a
+  corridor. The trips with a floor change may be drawn from the
+  one-floor trips recorded for O2. Using only the pressure difference
+  and a decision tree with 10-fold cross-validation, we report detection
+  accuracy for each phone and compare it with the paper's
+  \textbf{99.54\%}. We also measure the pressure difference between
+  consecutive floors in each building and compare it with the paper's
+  range of \textbf{0.28--0.89~hPa} and its minimum of about
+  \textbf{0.2~hPa} (1.6~m) for reliable detection.
+
+  \item[\textbf{O2}] \textbf{Mode of travel and number of floors.} We
+  record \textbf{100 trips per mode} (50 up and 50 down) by stairs and
+  by elevator, and by escalator where a campus building has one. From
+  each trip we compute the pressure change ($\Delta P$), the duration
+  ($\Delta T$), and the rate of change ($\Delta P/\Delta T$), and
+  classify the mode with a decision tree and 10-fold cross-validation,
+  comparing with the paper's \textbf{100\%} accuracy when the rate and
+  the duration are combined. We also estimate the number of floors
+  travelled from trips of one to as many as five floors, aiming for the
+  paper's 11 trips up and 11 down for each number of floors, and compare
+  with its results: close to 100\% for one floor, lower for two and
+  three floors, and \textbf{100\% within $\pm 1$ floor}.
+
+  \item[\textbf{O3}] \textbf{Do the limitations still hold?} We measure
+  (a) the \textbf{offset} between the two phones lying side by side
+  (paper: \textbf{1.2~hPa}, about 10~m, between two phones of the same
+  model); (b) \textbf{stationary drift} (paper: a height change of up to
+  \textbf{1.4~m in 15 minutes}); (c) the \textbf{stability} of
+  pressure differences between floors across three times of day on three
+  days (paper: variation of at most \textbf{0.2~hPa}); and (d) the effect
+  of \textbf{how people use and carry the phone} during a trip, while
+  typing, on a call, or in a pocket or bag, comparing barometer- and
+  accelerometer-based detection (paper: the barometer stayed close to
+  100\% while the accelerometer dropped significantly).
+\end{enumerate}
+
+These objectives are achievable within the course: the measurements
+need only the two phones and access to campus buildings, and a pilot
+in week~6 confirmed the pipeline. Two stair trips between the same
+pair of floors each showed a pressure change of about 0.33~hPa (about
+2.8~m), consistent within about 10~cm, at a vertical speed of about
+0.2~m/s. This is above the paper's 0.2~hPa minimum and within its
+range of floor differences.
+
+\subsection{Expected Outcomes}
+The main outcome is a side-by-side comparison of every result above
+with the figure reported by Muralidharan
+et al.~\cite{muralidharan2014barometric}, summarised in
+Table~\ref{tab:targets}, for each of our two phones and against
+hand-logged ground truth. For each comparison we will state whether
+the original finding is reproduced and, where it is not, the most
+likely reason, such as phone model, sampling rate, or building. We
+also expect to show whether newer phones reduce the offset and drift
+that led the original authors to conclude that absolute floor
+localization is hard. All datasets and notebooks will be shared so
+that the comparison can be reproduced (Section~\ref{sec:outcomes}).
+
+\begin{table}[t]
+  \caption{Figures from Muralidharan et al.~\cite{muralidharan2014barometric}
+    that each objective is compared against.}
+  \label{tab:targets}
+  \small
+  \begin{tabular}{@{}p{0.52\columnwidth}p{0.30\columnwidth}l@{}}
+    \toprule
+    Measure & Original result & Obj. \\
+    \midrule
+    Floor change detection (220 samples) & 99.54\% & O1 \\
+    Pressure difference per floor & 0.28--0.89~hPa & O1 \\
+    Mode of travel, rate + duration (100 trips/mode) & 100\% & O2 \\
+    Number of floors, exact & $\approx$100\% (1 floor), lower for 2--3 & O2 \\
+    Number of floors, within $\pm 1$ & 100\% & O2 \\
+    Offset between two same-model phones & 1.2~hPa ($\approx$10~m) & O3 \\
+    Stationary drift & 1.4~m in 15~min & O3 \\
+    Variation of floor differences over days/times & $\le$0.2~hPa & O3 \\
+    Phone in use (barometer) & close to 100\% & O3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%% ==========================================================
+\section{Background}\label{sec:background}
+
+\subsection{Smartphone Sensing and phyphox}
+phyphox was developed at RWTH Aachen University to turn smartphones
+into measurement instruments, giving access to the phone's sensors and
+tools for recording and exporting their
+data~\cite{staacks2018phyphox}. Staacks
+et al.~\cite{staacks2022collaborative} later extended it to
+collaborative experiments in which many phones record at the same
+time, and members of the same group have used a smartphone's pressure
+sensor as a Pitot tube speedometer~\cite{dorsel2022pitot}, an example
+of the phone barometer used as a quantitative instrument. Smartphones
+are not identical instruments, however: Stisen
+et al.~\cite{stisen2015smart} showed that differences between devices
+in their sensors and sampling affect activity recognition. Because we
+record every trip on two phones at the same time, we treat such
+differences as something to measure (objective O3 in
+Section~\ref{sec:aims}) rather than to assume away.
+
+\subsection{The Replicated Study}\label{sec:replicated}
+Muralidharan et al.~\cite{muralidharan2014barometric} recorded with a
+Samsung Galaxy S3 (STM sensor, 25~Hz), a Galaxy Nexus (Bosch sensor,
+15~Hz), and an external USB weather board (Bosch sensor, 1~Hz), using
+an Android app they wrote to query the barometer. Data were collected
+in seven buildings in Singapore, including academic, office,
+residential, and shopping mall buildings of 5 to 18 floors.
+
+\emph{Device characteristics.} With four phones left side by side on a
+table for 12 hours, absolute pressure changed over the day, two Galaxy
+Nexus phones differed on average by 1.2~hPa (about 10~m), and a phone
+at rest could report a height change of 1.4~m within 15 minutes. The
+pressure trends, however, were similar across devices, so the authors
+worked with pressure differences rather than absolute values.
+
+\emph{Pressure differences.} The pressure difference between
+consecutive floors ranged from 0.28 to 0.89~hPa across buildings and
+varied by at most 0.2~hPa (about 1.6~m) across three days and three
+times of day, so floors at least 1.6~m apart could be distinguished.
+
+\emph{Results.} From 220 samples, 110 with a floor change, a floor
+change was detected with 99.54\% accuracy using the pressure
+difference alone. With 100 trips per mode (50 up and 50 down),
+collected in six buildings by two people with three devices, a
+decision tree evaluated with 10-fold cross-validation identified
+stairs, elevators, and escalators with 100\% accuracy using the rate
+of pressure change and the trip duration. The number of floors
+travelled was found with close to 100\% accuracy for one floor, but
+accuracy dropped for two and three floors because elevator trips of
+different lengths can take similar times; allowing an error of one
+floor gave 100\%. While the phone was used for a game or a call, the
+barometer remained close to 100\% accurate, whereas the accelerometer
+dropped significantly.
+
+\emph{Conclusions.} The authors concluded that the barometer cannot
+reliably identify the floor a user is on: offsets between phones rule
+out simple reference values, buildings are pressurized and climate
+controlled, floor heights are non-uniform, and large buildings may
+have entrances on several floors. They advised the community to be
+aware of these limitations, which are the focus of our objective O3.
+
+\subsection{Floor Detection Since 2014}
+Later systems have mostly worked around these limitations. In the same
+year, B-Loc~\cite{ye2014bloc} used crowdsourcing to build a barometer
+fingerprint map holding a pressure value for each floor. To cope with
+pressure variations, Xia et al.~\cite{xia2015multiple} deployed
+reference barometers on each floor and compared phone readings against
+floor-specific pressure thresholds, reaching over 92\% floor accuracy
+in an office building, an airport terminal, and an underground
+shopping center without needing the building's height. Fetzer
+et al.~\cite{fetzer2023barometer} integrated the phone barometer into a
+statistical indoor localization system to detect floor changes, noting
+that smartphone MEMS barometers are noisy, and Marjasz
+et al.~\cite{marjasz2024vertical} proposed a barometer-based
+floor-level detection algorithm designed to work across multiple
+buildings. Other work turns to other sensors: Kim and
+Shin~\cite{kim2025multifloor} find the user's initial floor from
+magnetic field data, addressing weaknesses of barometer-based floor
+detection, and Chen et al.~\cite{chen2024height} estimate height in
+elevators and escalators from the phone's inertial sensors, motivated
+by the barometer's sensitivity to environmental influences. Recent
+surveys review floor identification techniques, including
+barometer-based hybrid solutions~\cite{ashraf2025floor}, and
+multi-floor localization systems more broadly~\cite{mostafa2025survey}.
+Rather than adding infrastructure or other sensors, our replication
+re-measures the barometer's own limitations on current phones, to test
+whether the problems identified in 2014 still need to be worked around.
+
+%% ==========================================================
+\section{Methodology}\label{sec:method}
+
+\subsection{Data collection}
+Measurements will be recorded on phyphox with \textbf{at least two
+phones}, using the highest sampling rate available for the device.
+Every trip will be recorded on both phones, carried together, at the
+same time, in at least three campus buildings.
+
+\begin{itemize}
+  \item \textbf{Stationary drift test.} Following Muralidharan
+  et al.~\cite{muralidharan2014barometric}, we will place both phones
+  side by side on a table in a closed room in \textbf{one building} and
+  record pressure for several hours. This will show how far apart the
+  raw readings of the two phones are, and how much each reading drifts
+  when the phones are not moving.
+
+  \item \textbf{Pressure difference between floors.} In each building,
+  we will record pressure with the phone at rest on every floor used for
+  testing, and compute the pressure difference between each pair of
+  consecutive floors. Muralidharan
+  et al.~\cite{muralidharan2014barometric} found that pressure
+  differences between floors varied by up to 0.2~hPa (about 1.6~m)
+  across days and times, and therefore required floors to be at least
+  this far apart for floor changes to be detected.
+
+  \item \textbf{Repeated measurements over time.} In at least one
+  building, we will repeat the floor measurements at different times of
+  day and on different days. Muralidharan
+  et al.~\cite{muralidharan2014barometric} took readings on three floors
+  of one building at three different times across three days, and found
+  that ``time of day and day of the week effects can also significantly
+  change the absolute pressure values.'' In a separate measurement
+  across four types of building, they found that the pressure difference
+  between the same pair of floors varied by at most 0.2~hPa across days
+  and times. Following this approach, we will take readings at three
+  times of day over three days, to test whether the pressure difference
+  between floors stays stable while the raw readings change.
+
+  \item \textbf{Equal trips up and down.} For each mode of travel, we
+  will record the same number of trips going up and going down.
+  Muralidharan et al.~\cite{muralidharan2014barometric} collected 50
+  trips in each direction for each mode, and observed that elevators
+  appear to ``travel faster while ascending.'' We will match their
+  sample sizes, recording \textbf{50} trips up and \textbf{50} trips
+  down for each mode (\textbf{100 trips per mode}), each recorded on
+  both phones at the same time.
+
+  \item \textbf{Trips over different numbers of floors.} We will record
+  trips covering one floor and several floors, with equal numbers in
+  each direction, to measure how accuracy changes as the number of
+  floors travelled increases. Muralidharan
+  et al.~\cite{muralidharan2014barometric} recorded trips of one to five
+  floors and found that accuracy ``drops significantly for two and three
+  floor changes,'' since an elevator travelling three floors can take
+  the same time as another travelling two. As in their study, we aim
+  for 11 trips up and 11 down for each number of floors.
+
+  \item \textbf{Recordings without a floor change.} To measure false
+  detections, we will also record walks of similar length along a single
+  floor, such as along a corridor, and label them as having no floor
+  change. Muralidharan et al.~\cite{muralidharan2014barometric} took the
+  same approach, collecting 220 samples of which 110 ``involved the user
+  changing floors and the rest when the user did not,'' and detected
+  floor changes with 99.54\% accuracy. We will match this with
+  \textbf{110} recordings without a floor change and \textbf{110} with
+  one (55 up and 55 down).
+
+  \item \textbf{Start and end of each trip.} Each recording will start
+  with the phone at rest just before stepping onto the stairs or into
+  the elevator, and end with the phone at rest just after stepping off,
+  so that the start and end of each trip can be clearly identified. This
+  follows Muralidharan et al.~\cite{muralidharan2014barometric}, where
+  the sensor values ``were recorded just before stepping onto the
+  transport and stopped just after stepping off the transport.''
+
+  \item \textbf{Escalators.} Where a building has escalators, we may
+  include escalator trips as a third mode of travel. Where none are
+  available, we will compare stairs and elevators only. Muralidharan
+  et al.~\cite{muralidharan2014barometric} reported that the mode used
+  to change floors, whether ``elevator, escalator, or stairs,'' could be
+  identified with nearly 100\% accuracy.
+
+  \item \textbf{Phone in use and carried naturally.} For a subset of
+  trips, we will repeat the recording while the phone is being used,
+  such as during a call or while typing, and record the accelerometer
+  alongside the barometer. We will also record trips with the phone
+  carried in a pocket or bag rather than held in the hand, as people
+  usually carry it. This will test whether the barometer remains
+  reliable when the phone is moved and carried by the user, and how it
+  compares to the accelerometer under the same conditions. Muralidharan
+  et al.~\cite{muralidharan2014barometric} tested the phone while
+  playing a game and during a call, and found that the accuracy of the
+  accelerometer ``dropped significantly'' while the barometer remained
+  close to 100\% accurate.
+\end{itemize}
+
+We will not replicate the power consumption or GPS measurements from
+the original study, as these require specialist equipment or fall
+outside the scope of this project.
+
+\subsection{Processing}
+Data will be analysed in \textbf{Python} using \textbf{Jupyter
+notebooks} (pandas, NumPy, SciPy, scikit-learn, and Matplotlib). We
+will try several techniques to clean the data, such as low-pass and
+moving-average filters. Following Muralidharan
+et al.~\cite{muralidharan2014barometric}, we will also average
+consecutive readings to reduce sensor noise. The raw data will be kept
+for reference.
+
+For each measurement, a \textbf{ground-truth log} will be kept by hand,
+noting the start and end times, locations, and events, and aligned
+with the phyphox timestamps. We will look for notable changes in the
+data and link each change to the matching activity in the log.
+
+For each trip, we will compute the same \textbf{three features} used by
+Muralidharan et al.: the pressure change between the start and end
+floors, the rate of pressure change, and the duration of the trip.
+
+\subsection{Analysis and classification}
+Muralidharan et al.~\cite{muralidharan2014barometric} classified trips
+using a decision tree, tested with 10-fold cross-validation. We will
+try several \textbf{machine learning techniques} where applicable,
+including a decision tree for comparison with their results, and use
+the one that gives the highest accuracy. These will be used to detect
+whether a floor change has occurred, distinguish stairs from
+elevators, and estimate the number of floors travelled.
+
+%% ==========================================================
+\section{Outcomes and Deliverables}\label{sec:outcomes}
+This section sets out what we commit to delivering by the end of the
+project, what we aim to learn along the way, and how we will judge
+whether the project has succeeded.
+
+\subsection{Learning Goals}
+We want to learn:
+\begin{itemize}
+\item whether the accuracy reported by Muralidharan
+et al.~\cite{muralidharan2014barometric} for floor change detection,
+mode of travel, and number of floors still holds on current phones;
+\item which of the paper's limitations (offset between phones,
+stationary drift, and day-to-day variation) still hold, and by how
+much they have changed;
+\item how much the phone model, the barometer's sampling rate, and the
+way people use and carry their phones matter, by comparing two phones
+recording the same trip under different conditions; and
+\item how to collect reliable ground truth for vertical movement in
+real buildings outside the lab.
+\end{itemize}
+
+\subsection{Expected Outcomes}
+The main outcome is a \textbf{replication} of Muralidharan
+et al.~\cite{muralidharan2014barometric} on the \textbf{Georgia Tech
+campus}, comparing our results with theirs at each step. We expect to
+report results for each of the sub-experiments described in
+Section~\ref{sec:method}.
+
+At the demo, we will present visualisations comparing our results with
+the original study, such as height and vertical speed during stair and
+elevator trips, the pressure differences between floors in each
+building alongside those reported by Muralidharan
+et al.~\cite{muralidharan2014barometric}, and the drift recorded by our
+two phones at rest compared with theirs.
+
+\subsection{Deliverables}
+\begin{enumerate}
+\item \textbf{Halftime materials} (November 1): results for floor
+change detection and stairs versus elevator, compared with the
+original study.
+\item \textbf{Final report} (December 13): every result in
+Table~\ref{tab:targets} for both phones, compared with the original
+study, with an analysis of where and why the results differ.
+\item \textbf{Datasets}: the raw and cleaned phyphox recordings from
+both phones, with the hand-written ground-truth logs.
+\item \textbf{Analysis notebooks}: Jupyter notebooks that reproduce
+every figure and number in the report from the raw data.
+\item \textbf{Demo visualisations} for Demo Day (December 2--8):
+poster figures comparing our results with the original study, as
+described above.
+\end{enumerate}
+
+\subsection{Evaluation}
+We will judge the project successful if we (1) \textbf{collect} the
+data for each sub-experiment described in Section~\ref{sec:method}, at
+the sample sizes in Section~\ref{sec:aims}, (2) report quantitative
+results against ground truth, such as floor change detection accuracy
+and the pressure differences between floors, and (3) \textbf{compare}
+each result with Muralidharan et al.~\cite{muralidharan2014barometric},
+explaining where and why our results agree or differ, such as
+differences in phones, buildings, or sample sizes. Results will be
+reported and discussed even where accuracy is low or where we cannot
+reproduce the original findings, since understanding where and why
+smartphone barometers fail is itself a key outcome.
+
+The results are connected rather than independent: the limitation
+measurements (O3) are used to explain the accuracy results (O1 and
+O2), for example by checking whether misclassified trips coincide with
+high drift, a large offset between the phones, or the phone being used
+or carried in a pocket or bag. Together they lead to a single
+conclusion: whether, twelve years later, the phone barometer is still
+``more hype than hope'' for the applications in
+Section~\ref{sec:challenges}, with practical recommendations such as
+the minimum trip length and the most reliable features.
+
+As a \textbf{stretch goal}, we will test whether leaving one phone on a
+known floor as a reference, as Xia et al.~\cite{xia2015multiple} did
+with dedicated barometers, allows the absolute floor to be identified,
+which the original study considered unsolved.
+
+%% ==========================================================
+\section{Challenges and Alignment to UbiComp}\label{sec:challenges}
+
+\subsection{Why This Is a UbiComp Project}
+Our project is about people, not only about a sensor. Floor detection
+matters because of what people do with it: an indoor navigation app
+that knows which floor its user is on, emergency services locating a
+person inside a tall building~\cite{marjasz2024vertical}, or a health
+app that counts the flights of stairs someone climbs instead of taking
+the elevator. In each case, the barometer has to work implicitly, in
+the background, while ordinary people carry their phones in ordinary
+ways, which is the core idea of ubiquitous computing.
+
+The original study tested this only partly, with phones mostly held in
+the hand and a short test while playing a game or making a
+call~\cite{muralidharan2014barometric}. We therefore treat the people
+carrying the phones as part of the experiment. Both authors collect
+data, so every result covers two people who walk at different speeds
+and handle their phones differently. Our phone-in-use trips cover how
+people actually interact with their phones on the move: reading,
+typing, holding a call, or carrying the phone in a pocket or bag.
+Rather than only reporting classification accuracy, we also ask
+whether each inference is reliable enough for the applications above,
+for example how many flights of stairs a fitness application would
+miscount.
+
+The project is therefore not a software development or prototyping
+exercise. We do not build an app; the core of the work is sensing
+people in real, uncontrolled environments and inferring their activity
+from noisy data, which raises typical UbiComp problems such as sensor
+noise, differences between phones and between users, changes in air
+pressure over time, and collecting ground truth outside the lab. Since
+the original study was carried out over a decade ago, testing whether
+its findings still hold for real users on current phones is the
+evidence needed before barometer-based floor detection can be relied
+on in everyday applications.
+
+\subsection{How the Course Supports the Project}
+Several course topics map directly onto the project:
+\begin{itemize}
+\item \textbf{Sensing and Sensor Data Analysis (Weeks 3--4):}
+filtering and smoothing the noisy pressure readings, averaging
+consecutive readings as the original study did, and aligning the
+recordings of the two phones in time.
+\item \textbf{Intro to Evaluation (Week 8):} designing the
+hand-written ground-truth log, using 10-fold cross-validation as in
+the original study, and measuring accuracy against ground truth.
+\item \textbf{Applied ML (Week 9):} training the decision tree used
+by Muralidharan et al., and other classifiers, to detect floor changes,
+identify the mode of travel, and estimate the number of floors
+travelled.
+\item \textbf{Context-Aware Computing (Week 10):} inferring vertical
+context (a floor change and how it happened) from the barometer, and
+testing whether this still works while the phone is in use or carried
+in a pocket or bag.
+\item \textbf{Localization (Weeks 11--12):} floor detection is the
+vertical part of indoor localization, and the unit helps explain why
+relative pressure works where absolute pressure does not.
+\item \textbf{Privacy (Week 14):} barometer data reveal little about
+other people, and we record only our own trips; before sharing the
+datasets, we will check that they contain nothing beyond building,
+floor, and trip labels.
+\end{itemize}
+
+\subsection{Research Challenges}
+The original study documents the main challenges we
+face~\cite{muralidharan2014barometric}. Absolute readings differed by
+1.2~hPa (about 10~m) between two phones of the same model, a phone at
+rest could drift by 1.4~m in 15 minutes, buildings are pressurized and
+climate controlled, and floor heights are non-uniform, with lower
+floors such as entrance lobbies often taller than the rest. Smartphone
+MEMS barometers are also noisy~\cite{fetzer2023barometer}, and outdoor
+pressure changes with the weather. Xia et al.~\cite{xia2015multiple}
+handled these variations by installing reference barometers on every
+floor, and B-Loc~\cite{ye2014bloc} by crowdsourcing a pressure
+fingerprint for each floor; neither option is available to an
+infrastructure-free replication, so our results depend on how well
+relative pressure alone copes with these effects.
+
+Our setup adds its own challenge. The iPhone barometer updates at
+roughly 1~Hz, compared with 15--25~Hz in the original phones, which
+also averaged at least 1,000 consecutive samples per data point unless
+stated otherwise~\cite{muralidharan2014barometric}; at 1~Hz, the same
+averaging would take over 16 minutes. The original study notes that a
+1.6~m height change takes about 5--7 seconds on stairs or an escalator
+and often less in an elevator, so a short elevator trip may produce
+only a handful of readings, making the duration and rate features
+coarse. Finally, the sample sizes we must match require several
+hundred recorded trips by hand.
+
+\subsection{Novelty}
+Our replication differs from the original study in four ways. First,
+it uses phones twelve years newer, recording the same trips on two
+phones at the same time. Second, the iPhone barometer is sampled at
+roughly 1~Hz instead of the 15--25~Hz of the original phones, so we
+can test whether the original findings survive a much lower sampling
+rate. Third, all data are recorded with phyphox, a free,
+general-purpose app~\cite{staacks2018phyphox}, instead of custom
+logging software. Fourth, the measurements take place in buildings on
+a US university campus instead of in Singapore, whose buildings were
+mostly air-conditioned and sealed from outside air pressure. Previous
+systems have depended on dedicated equipment, such as reference
+barometers on every floor~\cite{xia2015multiple}; since phyphox is
+freely available and our datasets and notebooks will be shared, others
+can repeat the replication on their own phones.
+
+\subsection{Anticipated Challenges}
+\begin{itemize}
+\item \textbf{No notable findings from recorded data:} the recorded
+data might not reveal clear patterns, or our results might not match
+those of Muralidharan et al.~\cite{muralidharan2014barometric}. We will
+report and discuss all results against ground truth, including
+negative results and differences from the original study.
+
+\item \textbf{External factors affecting the recording of data:}
+weather, air-conditioning, and doors opening might change the pressure
+readings even when the phone is not moving. We will record the phone
+at rest before and after each trip, measure pressure changes relative
+to the start of each trip, and use the stationary drift test to
+estimate how much the readings change on their own.
+
+\item \textbf{Information loss during cleaning:} filtering and
+averaging consecutive readings might hide short events, such as quick
+one-floor elevator trips. We will keep the raw data and compare it
+with the cleaned data to check that relevant events are preserved.
+
+\item \textbf{Phone placement and orientation:} readings might change
+with how the phone is held, carried, or used. We will hold the phones
+in the same way for all standard trips, and test the effect of use and
+of carrying the phone in a pocket or bag separately through dedicated
+recordings.
+
+\item \textbf{Low sampling rate:} short trips may yield too few
+readings at about 1~Hz. We will report results for each phone
+separately and, if the second phone samples faster, also downsample
+its recordings to 1~Hz to separate the effect of sampling rate from
+that of the phone model.
+
+\item \textbf{Volume of data collection:} matching the original sample
+sizes means several hundred trips. Both authors will collect data, the
+one-floor trips for floor change detection are shared with the
+mode-of-travel trips, and collection starts in week~8 so that the
+one-floor trips are complete before halftime.
+\end{itemize}
+
+%% ==========================================================
+\section{Project Plan and Timeline}\label{sec:plan}
+
+Figure~\ref{fig:gantt} shows our week-by-week plan, aligned with the
+course schedule and following the stages in Section~\ref{sec:method}.
+Weeks 6 and 7 cover the literature review, the teaser video (due
+October 4), and pilot recordings used to check the barometer's
+sampling rate on our phones and to test the recording protocol and the
+cleaning pipeline. The work is then carried out in two rounds, each
+going through data collection, processing, analysis, and
+classification. Before halftime, we run the stationary drift test,
+record the pressure difference between floors, take the repeated
+measurements over time, and record one-floor trips up and down by
+stairs and elevator (50 up and 50 down per mode, each on both phones),
+together with 110 recordings without a floor change. These are
+processed, compared with the original study, and classified to detect
+floor changes and distinguish stairs from elevators, so that we have
+complete results for the halftime materials (November 1). After the
+halftime update (November 2--3), we will review what worked and adjust
+the protocol, then record trips over different numbers of floors (11
+up and 11 down for each number of floors), escalator trips where
+available (50 up and 50 down), and trips with the phone in use or
+carried in a pocket or bag, and repeat the same stages for these
+recordings. From week 13, we consolidate the results and prepare the
+poster for Demo Day (December 2--8) and the final report (due
+December 13). Thanksgiving week (week 14) is kept as slack.
+
+Weekly check-ins with our TA are used to review progress against these
+checkpoints.
+
+\begin{figure*}[t]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{ganttchart}[
+      hgrid={draw=black!15},
+      vgrid={draw=black!15},
+      x unit=1.25cm,
+      y unit title=0.5cm,
+      y unit chart=0.55cm,
+      title height=1,
+      title label font=\scriptsize,
+      bar label font=\small,
+      group label font=\small\bfseries,
+      milestone label font=\small\itshape,
+      bar/.append style={fill=blue!35},
+      group/.append style={fill=black!70},
+      milestone/.append style={fill=red!70},
+      bar height=0.6,
+      group height=0.3,
+      milestone height=0.6,
+      time slot format=simple
+    ]{1}{11}
+    \gantttitle{Fall 2026 course weeks (week starting Monday)}{11} \\
+    \gantttitle{Wk 6}{1} \gantttitle{Wk 7}{1} \gantttitle{Wk 8}{1}
+    \gantttitle{Wk 9}{1} \gantttitle{Wk 10}{1} \gantttitle{Wk 11}{1}
+    \gantttitle{Wk 12}{1} \gantttitle{Wk 13}{1} \gantttitle{Wk 14}{1}
+    \gantttitle{Wk 15}{1} \gantttitle{Wk 16}{1} \\
+    \gantttitle{Sep 28}{1} \gantttitle{Oct 5}{1} \gantttitle{Oct 12}{1}
+    \gantttitle{Oct 19}{1} \gantttitle{Oct 26}{1} \gantttitle{Nov 2}{1}
+    \gantttitle{Nov 9}{1} \gantttitle{Nov 16}{1} \gantttitle{Nov 23}{1}
+    \gantttitle{Nov 30}{1} \gantttitle{Dec 7}{1} \\
+
+    \ganttgroup{Setup}{1}{2} \\
+    \ganttbar{Literature review}{1}{2} \\
+    \ganttbar{Teaser video}{1}{1} \\
+    \ganttmilestone{Teaser video due (Oct 4)}{1} \\
+    \ganttbar{Pilot: sampling rate, protocol \& pipeline}{2}{2} \\
+
+    \ganttgroup{Before halftime}{3}{5} \\
+    \ganttbar{Collection: stationary drift test}{3}{3} \\
+    \ganttbar{Collection: pressure difference between floors}{3}{3} \\
+    \ganttbar{Collection: repeated measurements over time}{3}{3} \\
+    \ganttbar{Collection: one-floor trips, 50 up + 50 down per mode}{3}{4} \\
+    \ganttbar{Collection: 110 recordings without a floor change}{3}{4} \\
+    \ganttbar{Processing: phones at rest}{3}{4} \\
+    \ganttbar{Processing: cleaning trips \& computing features}{4}{4} \\
+    \ganttbar{Analysis: drift \& floor differences vs.\ original}{4}{5} \\
+    \ganttbar{Classification: floor change, stairs vs.\ elevator}{5}{5} \\
+    \ganttmilestone{Halftime materials (Nov 1)}{5} \\
+
+    \ganttgroup{After halftime}{6}{8} \\
+    \ganttmilestone{Halftime update (Nov 2--3)}{6} \\
+    \ganttbar{Collection: multi-floor trips, 11 up + 11 down per count}{6}{7} \\
+    \ganttbar{Collection: escalators, 50 up + 50 down (if available)}{6}{7} \\
+    \ganttbar{Collection: phone in use, pocket \& bag}{6}{7} \\
+    \ganttbar{Processing: new trips}{7}{7} \\
+    \ganttbar{Classification: number of floors, escalators, phone in use}{7}{8} \\
+    \ganttbar{Analysis: comparison with original}{8}{8} \\
+
+    \ganttgroup{Wrap-up}{8}{11} \\
+    \ganttbar{Consolidate results}{8}{9} \\
+    \ganttbar[bar/.append style={fill=black!15, pattern=north east lines}]%
+      {Slack (Thanksgiving week)}{9}{9} \\
+    \ganttbar{Poster \& demo prep}{9}{10} \\
+    \ganttmilestone{Demo Day (Dec 2--8)}{10} \\
+    \ganttbar{Final report}{10}{11} \\
+    \ganttmilestone{Final report due (Dec 13)}{11}
+  \end{ganttchart}%
+  }
+  \caption{Project Gantt chart aligned with the CS4605/7470 course
+    schedule, following the stages in Section~\ref{sec:method}. Bars
+    are activities, black bars group the work before and after the
+    halftime update, and diamonds are checkpoints. Weekly TA check-ins
+    happen throughout.}
+  \Description{Eleven-week timeline over course weeks 6 to 16,
+    September 28 to December 13, 2026. Weeks 6 and 7 cover the
+    literature review, the teaser video due October 4, and pilot
+    recordings. Before halftime, the stationary drift test, pressure
+    differences between floors, and repeated measurements are
+    collected in week 8, and one-floor trips (50 up and 50 down per
+    mode) and 110 recordings without a floor change are collected in
+    weeks 8 and 9. These are processed in weeks 8 and 9, analysed in
+    weeks 9 and 10, and classified in week 10 for floor change
+    detection and stairs versus elevator, before the halftime materials
+    due November 1. After the halftime update on November 2 and 3,
+    trips over different numbers of floors (11 up and 11 down per
+    number of floors), escalator trips where available (50 up and 50
+    down), and trips with the phone in use or carried in a pocket or
+    bag are collected in weeks 11 and 12. These are processed in week
+    12, classified in weeks 12 and 13, and compared with the original
+    study in week 13. Weeks 13 and 14 are used to consolidate results,
+    Thanksgiving week 14 is slack, and weeks 14 to 16 cover poster and
+    demo preparation, Demo Day on December 2 to 8, and the final report
+    due December 13.}
+  \label{fig:gantt}
+\end{figure*}
+
+\section*{Ethics and Privacy Statement}
+All experiments are performed by the authors only, and no personal data
+from third parties is collected. The barometer and accelerometer do not
+record other people, so others sharing stairs or elevators with us are
+not captured in the data. All measurements take place in campus
+buildings we are authorised to access, and we will avoid busy times so
+that our trips do not disrupt normal use of the stairs and elevators.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
+%%
