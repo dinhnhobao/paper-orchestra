@@ -18,20 +18,37 @@ import json
 import time
 import os
 import sys
+import threading
 import cv2  # type: ignore
 import base64
 
 from openai import OpenAI  # type: ignore
 from dotenv import load_dotenv  # type: ignore
 
+from utils.common_utils import get_image_mime_type
+
 dot_file = os.path.join(os.path.dirname(__file__), "../.env")
 load_dotenv(dot_file)
 
-openai_api_key = os.environ.get("OPENAI_API_KEY")
-if not openai_api_key:
-    raise ValueError("OPENAI_API_KEY must be set.")
+_openai_client = None
+_openai_client_lock = threading.Lock()
 
-openai_client = OpenAI(api_key=openai_api_key)
+
+def get_openai_client() -> OpenAI:
+    """Returns a shared OpenAI client, creating it on first use.
+
+    The client is created lazily so that OPENAI_API_KEY is only required when
+    an OpenAI model is actually called (e.g. Gemini-only setups don't need it).
+    """
+    global _openai_client
+    if _openai_client is None:
+        with _openai_client_lock:
+            if _openai_client is None:
+                openai_api_key = os.environ.get("OPENAI_API_KEY")
+                if not openai_api_key:
+                    raise ValueError("OPENAI_API_KEY must be set to use OpenAI models.")
+                _openai_client = OpenAI(api_key=openai_api_key)
+    return _openai_client
 
 
 def parse_openai_json_results(response: str):
@@ -106,6 +123,7 @@ def call_openai_models_with_content(
 ):
     raw_response = None
     parsed_response = None
+    openai_client = get_openai_client()
 
     for attempt in range(max_retries):
         try:
@@ -181,11 +199,12 @@ def get_openai_image_part_from_path(image_path: str):
     with open(image_path, "rb") as image_file:
         base64_image = base64.b64encode(image_file.read()).decode("utf-8")
 
+    mime_type = get_image_mime_type(image_path, default="image/jpeg")
     image_content = [
         {
             "type": "image_url",
             "image_url": {
-                "url": f"data:image/jpeg;base64,{base64_image}",
+                "url": f"data:{mime_type};base64,{base64_image}",
             },
         }
     ]
